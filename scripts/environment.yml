@@ -1,0 +1,39 @@
+# Python environment for the scripts and notebooks in this folder.
+# Versions are those used for the analyses in the paper.
+#
+#   conda env create -f scripts/environment.yml
+#   conda activate wordtriplets
+#
+# Not included:
+# - SPoSE (https://github.com/ViCCo-Group/SPoSE): needed by Fig1B_run_spose.py, which calls
+#   SPoSE/train.py, and for rsa.py (correlate_rsms), imported by Fig4A_RSA_embeddings.py
+#   and utils.py. Note: the PyPI package "rsa" is unrelated; do not install it.
+# - An OpenAI API key (OPENAI_API_KEY) for the scripts that query GPT models.
+name: wordtriplets
+channels:
+  - conda-forge
+dependencies:
+  - python=3.8.20
+  - pip
+  - pip:
+      # core
+      - numpy==1.24.4
+      - pandas==2.0.3
+      - scipy==1.10.1
+      - scikit-learn==0.24.1
+      - statsmodels==0.14.1
+      - joblib==1.4.2
+      - tqdm==4.67.1
+      # plotting
+      - matplotlib==3.7.3
+      - seaborn==0.13.2
+      - wordcloud==1.9.3
+      - pillow==10.4.0
+      # deep learning (DINOv2 features, triplet prediction)
+      - torch==2.4.1
+      - transformers==4.46.3
+      # GPT captions, embeddings and dimension ratings
+      - openai==2.2.0
+      - pydantic==2.10.6
+      # notebooks
+      - ipykernel==6.29.5
