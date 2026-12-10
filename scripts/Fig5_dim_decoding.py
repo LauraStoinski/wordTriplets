@@ -48,12 +48,12 @@ labels = pd.read_csv(pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv"))
 words = labels['word'].tolist()
 
 # # word-derived  
-labs_w21 = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv"))
-w21 =  np.load(pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy")) 
+labs_w21 = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
+w21 =  np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy")) 
 
 # image-derived  
-labs_i46 = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.006_model46_edit.csv"))
-i46 =  np.load(pjoin(rootdir, "data/results/model_0.006_img/46/weights_sorted.npy")) 
+labs_i46 = pd.read_csv(pjoin(rootdir, "results/dim_labels_i46_edit.csv"))
+i46 =  np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy")) 
     
     # DeConf
 sense_dict = joblib.load(pjoin(rootdir, "data/senseVec/semantic-embedding_sensevec-augmented-with-wordvec_things_subset1388.pkl"))
@@ -61,14 +61,14 @@ key_list = list(sense_dict)  # preserves insertion order
 sense = np.stack([sense_dict[k] for k in key_list], axis=0)
 
     #  DINOv2
-dino =  joblib.load(open(pjoin(rootdir, "data/cls_last_dinov2_small_things27961.pkl"), "rb"))
+dino =  joblib.load(open(pjoin(rootdir, "results/cls_last_dinov2_small_things27961.pkl"), "rb"))
 words_dino = [word[:-4] for word in dino.keys()]
 i_dino =  [i for i, w in enumerate(words_dino) if w in words]
 dino = get_dnn_1388(dino, i_dino)
 
 
     # OPenAI text embedding
-text = joblib.load(open(pjoin(rootdir,"data/image_description_1854_thing_openAI_embedding.pkl"), "rb"))
+text = joblib.load(open(pjoin(rootdir,"results/image_description_1854_thing_openAI_embedding.pkl"), "rb"))
 words_text = text.keys()
 text= np.stack(
     [text[uid]["embedding"] for uid in words],

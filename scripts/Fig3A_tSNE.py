@@ -31,9 +31,9 @@ from sklearn.metrics import pairwise_distances
 # Paths and parameters
 # --------------------------------------------------------------------------- #
 rootdir = str(ROOT)
-embedding_file = pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy")
+embedding_file = pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy")
 words_file = pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv")
-dim_labels_file = pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv")
+dim_labels_file = pjoin(rootdir, "results/dim_labels_w21_edit.csv")
 typicality_file = pjoin(rootdir, "data/typicality_objectwise_longFormat.csv")  # category membership
 outdir = pjoin(rootdir, "results/tSNE")
 

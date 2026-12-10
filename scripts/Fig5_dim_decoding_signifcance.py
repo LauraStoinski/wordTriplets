@@ -85,8 +85,8 @@ type_groups = {
 }
 
 label_paths = {
-    "w21": pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv"),
-    "i46": pjoin(rootdir, "data/results/dim_labels_hannes_gpt.006_model46_edit.csv"),
+    "w21": pjoin(rootdir, "results/dim_labels_w21_edit.csv"),
+    "i46": pjoin(rootdir, "results/dim_labels_i46_edit.csv"),
 }
 
 model_sources = {

@@ -2,6 +2,28 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]  # wordTriplets repo root
 import numpy as np
 
+
+def labelled_weights_w21_path():
+    """Path to a CSV with the word-derived embedding and its words (columns: word, order, d1-d50).
+
+    The file is created in results/ from results/model_0.007/21/weights_sorted.npy and
+    data/triplets/triplet_labels_str2int.csv the first time it is needed.
+    """
+    import pandas as pd
+
+    out_path = ROOT / "results/labels_weights_w21.csv"
+    if not out_path.exists():
+        weights = np.load(ROOT / "results/model_0.007/21/weights_sorted.npy")
+        words = pd.read_csv(ROOT / "data/triplets/triplet_labels_str2int.csv")["word"]
+        if len(words) != len(weights):
+            raise ValueError(f"{len(words)} words but {len(weights)} rows in weights_sorted.npy")
+        df = pd.DataFrame(weights, columns=[f"d{i}" for i in range(1, weights.shape[1] + 1)])
+        df.insert(0, "order", np.arange(len(df)))
+        df.insert(0, "word", words.values)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(out_path, index=False)
+    return out_path
+
 # PREPROCESSING -----------------------------------------------------------
 def extract_data(df, column_name='Submitted Data'):
     import json
@@ -384,7 +406,7 @@ def get_spose_rsm():
     labels = pd.read_csv(pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv"))
     words = labels['word'].tolist()
 
-    w21 = np.load(pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy"))
+    w21 = np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy"))
     w21_rsa = rsm_pred_torch(w21)
     linkage = sch.linkage(w21_rsa, method='average')
     dendro = sch.dendrogram(linkage, no_plot=True)
@@ -392,7 +414,7 @@ def get_spose_rsm():
     objects = [words[i] for i in ordered_indices]
     w21_rsa = w21_rsa[np.ix_(ordered_indices, ordered_indices)]
 
-    i46 = np.load(pjoin(rootdir, "data/results/model_0.006_img/46/weights_sorted.npy"))
+    i46 = np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy"))
     i46_rsa = rsm_pred_torch(i46)
     i46_rsa = i46_rsa[np.ix_(ordered_indices, ordered_indices)]
 

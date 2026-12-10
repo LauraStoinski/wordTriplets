@@ -743,9 +743,8 @@ def correlate_real_dim(
     dim_nr,
     
 ):
-    spose = pd.read_csv(
-        str(ROOT / "data/results/labels_weights_sorted_.007_model21.csv")
-    )
+    from utils import labelled_weights_w21_path
+    spose = pd.read_csv(labelled_weights_w21_path())
 
     common_words = (
         spose.loc[spose["word"].isin(word_summary["Word"]), "word"]
@@ -822,7 +821,7 @@ def correlate_real_dim(
 
 def correlate_gpt_dim(outdir, word_summary, dim_nr):
     gpt = pd.read_csv(
-        str(ROOT / "data/results/GPT5_w21_explore/GPT5_aggregated_feature_zscores.csv")
+        str(ROOT / "results/GPT5_w21_explore/GPT5_aggregated_feature_zscores.csv")
     )
 
     # risky quick fix: get the gpt-column name by its position!
@@ -1138,8 +1137,8 @@ from scipy.stats import pearsonr
 def correlateDimensionsWithSpose(
     filePaths,
     reliabilityPaths,
-    gptPath=str(ROOT / "data/results/GPT5_w21_explore/GPT5_aggregated_feature_zscores.csv"),
-    sposePath=str(ROOT / "data/results/labels_weights_sorted_.007_model21.csv"),
+    gptPath=str(ROOT / "results/GPT5_w21_explore/GPT5_aggregated_feature_zscores.csv"),
+    sposePath=None,  # default: labelled_weights_w21_path() from utils
     scoreColumn="step2_rating_mean",
     step1ScoreColumn="step1_weighted_score_mean",
     csvWordColumn="Word",
@@ -1268,6 +1267,9 @@ def correlateDimensionsWithSpose(
     # Load SPoSE and GPT data
     # ------------------------------------------------------------------
 
+    if sposePath is None:
+        from utils import labelled_weights_w21_path
+        sposePath = labelled_weights_w21_path()
     sposeDf = pd.read_csv(sposePath)
     gptDf = pd.read_csv(gptPath)
 

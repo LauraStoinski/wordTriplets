@@ -24,6 +24,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from utils import labelled_weights_w21_path
+
 # --------------------------------------------------------------------------- #
 # Paths
 # --------------------------------------------------------------------------- #
@@ -359,9 +361,9 @@ def plot_factor_sampling_distribution(
     return fig, ax
 
 
-scores = pd.read_csv(pjoin(rootdir, "data/results/labels_weights_sorted_.007_model21.csv"))
+scores = pd.read_csv(labelled_weights_w21_path())  # word, order, d1-d50
 core_concepts = pd.read_csv(pjoin(datadir, "example_objects_core20.csv"))["Word"].tolist()  # core 20 concepts
-dim_labels = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv"))
+dim_labels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
 
 pilot_dims = ["d1", "d2", "d15", "d35", "d24"]  # already sampled for the pilot
 all_dims = [f"d{i}" for i in range(1, 51)]

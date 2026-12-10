@@ -395,12 +395,12 @@ labels = pd.read_csv(pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv"))
 words = labels["word"].tolist()
 
 # Original word and image embeddings
-dims_words = np.load(pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy"))
-dim_img = np.load(pjoin(rootdir, "data/results/model_0.006_img/46/weights_sorted.npy"))
+dims_words = np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy"))
+dim_img = np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy"))
 
 # Filtered embeddings
-dims_words_filtered = np.load(pjoin(rootdir, "data/weights_word_no_lexical.npy"))
-dim_img_filtered = np.load(pjoin(rootdir, "data/weights_image_no_visual.npy"))
+dims_words_filtered = np.load(pjoin(rootdir, "results/weights_word_no_lexical.npy"))
+dim_img_filtered = np.load(pjoin(rootdir, "results/weights_image_no_visual.npy"))
 
 
 # ------------------------------------------------------------
@@ -415,7 +415,7 @@ sense = np.stack(list(sense_dict.values()))
 
 # DINOv2
 dino_all = joblib.load(
-    pjoin(rootdir, "data/cls_last_dinov2_small_things27961.pkl")
+    pjoin(rootdir, "results/cls_last_dinov2_small_things27961.pkl")
 )
 words_dino = [word[:-4] for word in dino_all.keys()]
 i_dino = [i for i, w in enumerate(words_dino) if w in words]
@@ -423,7 +423,7 @@ dino = get_dnn_1388(dino_all, i_dino)
 
 # OpenAI image caption embeddings
 text = joblib.load(
-    pjoin(rootdir, "data/image_description_1854_thing_openAI_embedding.pkl")
+    pjoin(rootdir, "results/image_description_1854_thing_openAI_embedding.pkl")
 )
 text_arr = np.stack([text[uid]["embedding"] for uid in words], axis=0)
 

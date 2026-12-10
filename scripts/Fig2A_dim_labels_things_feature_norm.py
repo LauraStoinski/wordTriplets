@@ -145,8 +145,8 @@ size_versions = {True: "constant_max_label_size", False: "variable_max_label_siz
 # WORD-DERIVED EMBEDDING (Best model seed = 21)
 outdir = pjoin(rootdir, "results/dim_labels_things_feature_norm_w21")
 
-spose50 = np.load(pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy"))
-color_df = pd.read_csv(str(ROOT / "data/results/dim_labels_hannes_gpt.007_model21_edit.csv")) # color infon added post-hoc (after dimensions were already labeld)
+spose50 = np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy"))
+color_df = pd.read_csv(str(ROOT / "results/dim_labels_w21_edit.csv")) # color infon added post-hoc (after dimensions were already labeld)
 color_df["col_d66"] = color_df["col_d66"].apply(col_to_rgb)
 color_lst = color_df["col_d66"].tolist()
 
@@ -160,8 +160,8 @@ for constant_max_label_size, subdir in size_versions.items():
 # IMAGE-DERIVED EMBEDDING (Best model seed = 46)
 outdir = pjoin(rootdir, "results/dim_labels_things_feature_norm_i46")
 
-spose51 = np.load(pjoin(rootdir, "data/results/model_0.006_img/46/weights_sorted.npy"))
-color_df = pd.read_csv(str(ROOT / "data/results/dim_labels_hannes_gpt.006_model46_edit.csv")) # color info added post-hoc (after dimensions were already labeld)
+spose51 = np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy"))
+color_df = pd.read_csv(str(ROOT / "results/dim_labels_i46_edit.csv")) # color info added post-hoc (after dimensions were already labeld)
 color_df["col_d66"] = color_df["col_d66"].apply(col_to_rgb)
 color_lst = color_df["col_d66"].tolist()
 

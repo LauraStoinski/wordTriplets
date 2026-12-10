@@ -12,8 +12,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from utils import labelled_weights_w21_path
 
-ratings_dir = (ROOT / "data/results/GPT5_w21_explore")
+
+ratings_dir = (ROOT / "results/GPT5_w21_explore")
 output_dir = ratings_dir
 
 
@@ -52,7 +54,7 @@ def main():
     original = read_csv(ratings_dir / "GPT5_w21_dimwise_correlation_zscores.csv")
     alternatives = read_csv(ratings_dir / "GPT5_w21_dimwise_correlation_newdims_v4_zscores.csv")
     mapping = read_csv(ratings_dir / "GPT_w21_ratings_mapping_newdims_v4.csv")
-    weights = sorted(read_csv(ratings_dir.parent / "labels_weights_sorted_.007_model21.csv"), key=lambda row: row["word"])
+    weights = sorted(read_csv(labelled_weights_w21_path()), key=lambda row: row["word"])
     correlations = {(row["dim_idx"], row["new_label"]): float(row["pearson_r"]) for row in alternatives}
     recovered = []
     for row in mapping:

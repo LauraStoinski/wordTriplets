@@ -36,7 +36,7 @@ df = pd.read_csv(str(ROOT / "data/gpt_generated_image_captions.csv"))
 embedding_dict = extract_embeddings(df)
 
 # save to pickle
-with open(ROOT / "data/image_description_1854_thing_openAI_embedding.pkl", "wb") as f:
+with open(ROOT / "results/image_description_1854_thing_openAI_embedding.pkl", "wb") as f:
     pickle.dump(embedding_dict, f)
 
 # check dimensionality

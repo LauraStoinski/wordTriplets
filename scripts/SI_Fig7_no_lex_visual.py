@@ -13,13 +13,13 @@ from os.path import join as pjoin
 import os
 
 rootdir = str(ROOT)
-outdir = pjoin(rootdir, "data")
+outdir = pjoin(rootdir, "results")
 os.makedirs(outdir, exist_ok=True)
 
-w21 = np.load(pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy"))
-i46 = np.load(pjoin(rootdir, "data/results/model_0.006_img/46/weights_sorted.npy"))
+w21 = np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy"))
+i46 = np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy"))
 
-info_i46 = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.006_model46_edit.csv"))
+info_i46 = pd.read_csv(pjoin(rootdir, "results/dim_labels_i46_edit.csv"))
 
 
 lexical_dims = ["d8", "d10", "d19", "d25", "d28", "d32"]

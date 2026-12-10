@@ -30,9 +30,9 @@ from utils import compare_true_predicted_rdm, plot_similarity
 rootdir = str(ROOT)
 triplet_file = pjoin(rootdir, "experiments/triplet_collection/2_wordTriplets_60x60_clean.csv")
 labels_int_file = pjoin(rootdir, "experiments/2_wordTriplets_60x60_labels_integers.csv")
-true_rdm60_file = pjoin(rootdir, "data/results/triplets_60x60_rsm_measured_martin_code.pkl")
-words60_file = pjoin(rootdir, "data/results/triplets_60x60_rsm_measured_labels.pkl")
-embedding_file = pjoin(rootdir, "data/results/model_0.007/21/weights_sorted.npy")
+true_rdm60_file = pjoin(rootdir, "results/triplets_60x60_rsm_measured_martin_code.pkl")
+words60_file = pjoin(rootdir, "results/triplets_60x60_rsm_measured_labels.pkl")
+embedding_file = pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy")
 words_file = pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv")
 plot_dir = pjoin(rootdir, "results/rsm_plots")
 

@@ -614,7 +614,7 @@ if __name__ == "__main__":
     MODE = "final"  # "explore" or "final"
 
     if MODE == "explore":
-        #mapping = pd.read_csv(str(ROOT / "data/results/GPT5_w21_explore/GPT_w21_ratings_mapping_newdims_v4.csv"))
+        #mapping = pd.read_csv(str(ROOT / "results/GPT5_w21_explore/GPT_w21_ratings_mapping_newdims_v4.csv"))
         #features_new = mapping["new_label"].tolist()
 
         features_new = [
@@ -629,14 +629,14 @@ if __name__ == "__main__":
            "body-related / person-related"
         ]
         featureNames = features_new
-        anchorsPath = pjoin(rootdir, "data/results/GPT5_w21_explore/GPT5_semantic_feature_anchors_newdims_v4.pkl")
-        outputDir = pjoin(rootdir, "data/results/GPT5_w21_explore/runs_newdims_v3")
+        anchorsPath = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors_newdims_v4.pkl")
+        outputDir = pjoin(rootdir, "results/GPT5_w21_explore/runs_newdims_v3")
     elif MODE == "final":
         # Final dimension labels (same source as SI_Fig3_generate_anchors.py final mode)
-        dimLabels = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv"))
+        dimLabels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
         featureNames = dimLabels["dim_label"].astype(str).tolist()
-        anchorsPath = pjoin(rootdir, "data/results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
-        outputDir = pjoin(rootdir, "data/results/GPT5_w21_final/runs")
+        anchorsPath = pjoin(rootdir, "results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
+        outputDir = pjoin(rootdir, "results/GPT5_w21_final/runs")
     else:
         raise ValueError(f"unknown MODE: {MODE}")
 

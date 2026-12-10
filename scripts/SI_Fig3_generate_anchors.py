@@ -305,12 +305,12 @@ if __name__ == "__main__":
         # Run features_explore for "Supplementary Figure 3"
         features_explore = ['animal-related / organic'] # List of dimension labels to test prior to the human dimension validation
         feature_names = features_explore
-        anchors_path = pjoin(rootdir, "data/results/GPT5_w21_explore/GPT5_semantic_feature_anchors.pkl")
+        anchors_path = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors.pkl")
     elif MODE == "final":
         # Run final_features for estimatio of the selection-bias
-        dim_labels = pd.read_csv(pjoin(rootdir, "data/results/dim_labels_hannes_gpt.007_model21_edit.csv"))
+        dim_labels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
         feature_names = dim_labels["dim_label"].astype(str).tolist()
-        anchors_path = pjoin(rootdir, "data/results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
+        anchors_path = pjoin(rootdir, "results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
     else:
         raise ValueError(f"unknown MODE: {MODE}")
 

@@ -5,8 +5,8 @@ MODE = "explore": highest correlation among all tested labels per dimension (ori
                   RUN_SELECTION has no effect here.
 MODE = "final":   correlation of the final dim_label per dimension, computed by z-scoring each GPT
                   rating run, averaging the selected runs, and correlating with the dimension loadings.
-                  RUN_SELECTION = "first" (default) uses only the first (lowest-index valid) run per label;
-                  RUN_SELECTION = "all" averages all available runs (1-3 per label).
+                  RUN_SELECTION = "all" (default) averages all runs; exactly N_RUNS_EXPECTED (3) runs per
+                  label are required. RUN_SELECTION = "first" uses only the first (lowest-index valid) run.
 """
 
 import pickle
@@ -15,15 +15,17 @@ from collections import defaultdict
 import numpy as np
 
 from GPT_plot_tested_labels import ratings_dir, read_csv, recover_correlation
+from utils import labelled_weights_w21_path
 
 MODE = "final"  # "explore" or "final"
-RUN_SELECTION = "first"  # final mode only (explore always reflects all runs): "first" (lowest run index per label) or "all" (average all available runs)
+RUN_SELECTION = "all"  # final mode only (explore always reflects all runs): "all" (average all runs, default) or "first" (lowest run index per label)
+N_RUNS_EXPECTED = 3  # runs required per label when all runs are averaged
 
 results_dir = ratings_dir.parent
 final_dir = results_dir / "GPT5_w21_final"
 final_runs_dir = final_dir / "runs"
-final_labels_path = results_dir / "dim_labels_hannes_gpt.007_model21_edit.csv"
-weights_path = results_dir / "labels_weights_sorted_.007_model21.csv"
+final_labels_path = results_dir / "dim_labels_w21_edit.csv"
+weights_path = labelled_weights_w21_path()  # word, order, d1-d50
 
 
 def load_run_vectors(runs_dir, words):
@@ -63,6 +65,8 @@ def compute_final_correlations():
         if RUN_SELECTION == "first":
             run_indices = [min(runs)]
         elif RUN_SELECTION == "all":
+            if len(runs) != N_RUNS_EXPECTED:
+                raise ValueError(f"Expected {N_RUNS_EXPECTED} valid runs for {dimension} '{label}', found {len(runs)}")
             run_indices = sorted(runs)
         else:
             raise ValueError(f"unknown RUN_SELECTION: {RUN_SELECTION}")

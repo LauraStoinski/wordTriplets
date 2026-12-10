@@ -91,7 +91,7 @@ def main(
 
 if __name__ == "__main__":
     main(
-        output_path=str(ROOT / "data/cls_last_dinov2_small_things27961.pkl"),
+        output_path=str(ROOT / "results/cls_last_dinov2_small_things27961.pkl"),
         model_id="facebook/dinov2-small",
         embedding_mode="cls_last",  # "cls_last", "pooler" or "cls_second_last"
     )

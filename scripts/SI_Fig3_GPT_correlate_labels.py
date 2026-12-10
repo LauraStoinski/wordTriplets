@@ -3,16 +3,16 @@
 MODE = "explore":
     Reads a mapping CSV with one row per tested label: the tested (GPT-rated) label is in
     NEW_LABEL_COL, the latent dimension it was tested for (e.g. "d1", "d33") is in DIM_COL.
-    The dimension's current label is looked up in dim_labels_hannes_gpt.007_model21_edit.csv
+    The dimension's current label is looked up in results/dim_labels_w21_edit.csv
     ("spose50" -> "dim_label") for reporting only.
 
 MODE = "final":
-    The GPT-rated labels are the "dim_label" entries of dim_labels_hannes_gpt.007_model21_edit.csv
+    The GPT-rated labels are the "dim_label" entries of results/dim_labels_w21_edit.csv
     themselves, so the dimension number is read from "spose50" in the same row.
 
 In both modes, every rating run of a label is z-scored over objects, the selected runs are averaged, and the
 average is correlated (Pearson) with the loadings column of that dimension in
-labels_weights_sorted_.007_model21.csv. Results are written to a CSV and printed.
+results/labels_weights_w21.csv (see utils.labelled_weights_w21_path). Results are written to a CSV and printed.
 Run selection:
     - explore: always averages all runs.
     - final:   set by RUN_SELECTION. "all" (default) averages all runs; "first" uses only the
@@ -36,14 +36,16 @@ from pathlib import Path
 
 import numpy as np
 
+from utils import labelled_weights_w21_path
+
 MODE = "final"  # "explore" or "final"
 RUN_SELECTION = "all"  # final mode only: "all" (average all runs, default) or "first" (lowest run index per label)
 n_runs_expected = 3  # number of runs required per label whenever all runs are averaged
 
 rootdir = ROOT
-results_dir = rootdir / "data" / "results"
-dim_labels_path = results_dir / "dim_labels_hannes_gpt.007_model21_edit.csv"
-weights_path = results_dir / "labels_weights_sorted_.007_model21.csv"
+results_dir = rootdir / "results"
+dim_labels_path = results_dir / "dim_labels_w21_edit.csv"
+weights_path = labelled_weights_w21_path()  # word, order, d1-d50
 SAMPLED_DIR = rootdir / "experiments" / "dim_label_validation" / "sampled_concepts_n50"
 n_sampled_expected = 50
 
