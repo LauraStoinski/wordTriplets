@@ -1,7 +1,8 @@
 """Plot the highest-correlating label per dimension as one horizontal bar chart (PDF).
 
-Same data and selection as deprecated_Fig2B_plot_correlations.py (highest signed
-correlation per dimension after the d8 sign correction), but:
+For dimensions whose label was validated in more than one round, the label with the
+highest correlation is shown. The d8 correlation is sign-inverted (see load_correlations).
+Layout:
   - all dimensions go into a single figure,
   - bars run horizontally (dimensions on the y axis, correlation on the x axis),
   - y tick labels are d1 ... d50, and the tested label is written inside each bar.
@@ -107,6 +108,9 @@ def load_correlations(directory):
             value = read_value(raw_value, path)
 
             if dimension == 8:
+                # d8 ("one-syllable words"): participants rated the number of syllables (1-4),
+                # so higher ratings mean more syllables. The correlation is sign-inverted so
+                # that, as for all other dimensions, positive values indicate agreement.
                 value = -value
 
             records.append((identifier, dimension, label, score, kind, value))

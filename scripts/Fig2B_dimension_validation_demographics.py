@@ -38,7 +38,6 @@ SELECTED_DIMS = [
     "d41", "d42", "d43", "d44", "d45", "d46", "d47_round3", "d48_round2", "d49_round2", "d50",
 ]
 
-SELECTED_DIMS = None  
 SELECTED_OUTDIR = RESULTS_DIR / "demographics_only_final_dim_labels"
 
 STAGES = {

@@ -19,12 +19,7 @@ Run selection:
                first (lowest-index valid) run per label.
     Whenever all runs are averaged, exactly n_runs_expected (3) valid runs per label are required.
 
-Each label is correlated twice:
-    - over all objects (n = 1388)                     -> output_path
-    - over the 50 sampled objects of its dimension    -> output_path_n50
-      (word lists from SAMPLED_DIR/example_concepts_n50_d<k>.csv; files starting with
-      "deprecated" are ignored). The subset uses the same run-averaged ratings as the
-      full correlation; only the objects entering the correlation differ.
+Each label is correlated over all objects (n = 1388); the result is written to output_path.
 """
 
 from pathlib import Path
@@ -46,8 +41,6 @@ rootdir = ROOT
 results_dir = rootdir / "results"
 dim_labels_path = results_dir / "dim_labels_w21_edit.csv"
 weights_path = labelled_weights_w21_path()  # word, order, d1-d50
-SAMPLED_DIR = rootdir / "experiments" / "dim_label_validation" / "sampled_concepts_n50"
-n_sampled_expected = 50
 
 if MODE == "explore":
     run_selection = "all"
@@ -61,7 +54,6 @@ elif MODE == "final":
     output_path = results_dir / "GPT5_w21_final" / "GPT5_w21_label_correlations_final.csv"
 else:
     raise ValueError(f"unknown MODE: {MODE}")
-output_path_n50 = output_path.with_name(output_path.stem + "_n50" + output_path.suffix)
 
 # Explore mapping columns
 NEW_LABEL_COL = "new_dim"  # tested (GPT-rated) label
@@ -100,29 +92,6 @@ def load_run_vectors(words):
             continue
         run_vectors[label][run_index] = (values - np.nanmean(values)) / np.nanstd(values)
     return run_vectors
-
-
-def load_sampled_words(words):
-    """Return {dimension: [50 sampled words]} from SAMPLED_DIR, ignoring deprecated files."""
-    word_set = set(words)
-    sampled = {}
-    for path in sorted(SAMPLED_DIR.glob("*.csv")):
-        if path.name.startswith("deprecated"):
-            continue
-        dimension = path.stem.rsplit("_", 1)[-1]  # example_concepts_n50_d33 -> d33
-        if dimension in sampled:
-            raise ValueError(f"More than one sampled-concepts file for {dimension} in {SAMPLED_DIR}")
-        sampled_words = [row["word"].strip() for row in read_csv(path)]
-        unknown = [w for w in sampled_words if w not in word_set]
-        if unknown:
-            raise ValueError(f"{path.name}: words not in {weights_path.name}: {unknown[:10]}")
-        if len(sampled_words) != n_sampled_expected or len(set(sampled_words)) != n_sampled_expected:
-            raise ValueError(f"{path.name}: expected {n_sampled_expected} unique words, found {len(set(sampled_words))}")
-        sampled[dimension] = sampled_words
-    expected_dims = {f"d{index}" for index in range(1, 51)}
-    if set(sampled) != expected_dims:
-        raise ValueError(f"Sampled-concepts files missing for {sorted(expected_dims - set(sampled))}")
-    return sampled
 
 
 def correlate(average, loadings, mask, dimension, gpt_label, subset_name):
@@ -184,13 +153,10 @@ def main():
 
     weights = sorted(read_csv(weights_path), key=lambda row: row["word"])
     words = [row["word"] for row in weights]
-    word_index = {word: index for index, word in enumerate(words)}
-    sampled_words = load_sampled_words(words)
     run_vectors = load_run_vectors(words)
     all_mask = np.ones(len(words), dtype=bool)
 
     results_all = []
-    results_n50 = []
     for dimension, dimension_label, gpt_label in build_pairs(dim_rows):
         runs = run_vectors.get(gpt_label, {})
         if not runs:
@@ -206,22 +172,17 @@ def main():
         average = np.nanmean([runs[index] for index in run_indices], axis=0)
         loadings = np.array([row[dimension] for row in weights], dtype=float)
 
-        n50_mask = np.zeros(len(words), dtype=bool)
-        n50_mask[[word_index[w] for w in sampled_words[dimension]]] = True
-
-        for results, mask, subset_name in ((results_all, all_mask, "all"), (results_n50, n50_mask, "n50")):
-            r, n_objects = correlate(average, loadings, mask, dimension, gpt_label, subset_name)
-            results.append({
-                "dimension": dimension,
-                "dimension_label": dimension_label,
-                "gpt_label": gpt_label,
-                "pearson_r": r,
-                "n_runs": len(run_indices),
-                "n_objects": n_objects,
-            })
+        r, n_objects = correlate(average, loadings, all_mask, dimension, gpt_label, "all")
+        results_all.append({
+            "dimension": dimension,
+            "dimension_label": dimension_label,
+            "gpt_label": gpt_label,
+            "pearson_r": r,
+            "n_runs": len(run_indices),
+            "n_objects": n_objects,
+        })
 
     save_and_print(results_all, output_path, f"all objects (n = {len(words)})")
-    save_and_print(results_n50, output_path_n50, f"sampled objects per dimension (n = {n_sampled_expected})")
 
 
 if __name__ == "__main__":

@@ -365,9 +365,9 @@ scores = pd.read_csv(labelled_weights_w21_path())  # word, order, d1-d50
 core_concepts = pd.read_csv(pjoin(datadir, "example_objects_core20.csv"))["Word"].tolist()  # core 20 concepts
 dim_labels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
 
-pilot_dims = ["d1", "d2", "d15", "d35", "d24"]  # already sampled for the pilot
+earlier_dims = ["d1", "d2", "d15", "d35", "d24"]  # sampled in an earlier batch
 all_dims = [f"d{i}" for i in range(1, 51)]
-remaining_dims = [dim for dim in all_dims if dim not in pilot_dims]
+remaining_dims = [dim for dim in all_dims if dim not in earlier_dims]
 
 for cur_dim in remaining_dims:
 
