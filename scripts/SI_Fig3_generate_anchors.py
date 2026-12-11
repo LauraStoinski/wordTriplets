@@ -299,20 +299,10 @@ def generate_anchors_for_features(
 if __name__ == "__main__":
     rootdir = str(ROOT)
 
-    MODE = "final"  # "explore" or "final"
-
-    if MODE == "explore":
-        # Run features_explore for "Supplementary Figure 3"
-        features_explore = ['animal-related / organic'] # List of dimension labels to test prior to the human dimension validation
-        feature_names = features_explore
-        anchors_path = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors.pkl")
-    elif MODE == "final":
-        # Run final_features for estimatio of the selection-bias
-        dim_labels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
-        feature_names = dim_labels["dim_label"].astype(str).tolist()
-        anchors_path = pjoin(rootdir, "results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
-    else:
-        raise ValueError(f"unknown MODE: {MODE}")
+    # Dimension labels tested with GPT-5 prior to the human dimension validation (Supplementary Figure 3)
+    features_explore = ['animal-related / organic'] # List of dimension labels to test
+    feature_names = features_explore
+    anchors_path = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors.pkl")
 
     generate_anchors_for_features(
         feature_names=feature_names,

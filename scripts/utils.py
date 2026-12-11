@@ -24,6 +24,53 @@ def labelled_weights_w21_path():
         df.to_csv(out_path, index=False)
     return out_path
 
+# GPT-5 RATINGS OF DIMENSION LABELS (Supplementary Fig. 3) ---------------------
+GPT_DIR = ROOT / "results/GPT5_w21_explore"
+
+
+def load_gpt_ratings(path=None, n_runs_expected=3):
+    """GPT-5 ratings of all tested dimension labels (created by SI_Fig3_GPT_merge_runs.py).
+
+    Long format with columns label_set ("original" or "revised"), dimension (d1-d50), label, run,
+    word, rating. Every label must have n_runs_expected runs.
+    """
+    import pandas as pd
+
+    ratings = pd.read_csv(path or GPT_DIR / "GPT5_ratings.csv")
+    n_runs = ratings.groupby(["label_set", "dimension", "label"])["run"].nunique()
+    if (n_runs != n_runs_expected).any():
+        raise ValueError(f"Expected {n_runs_expected} runs per label:\n{n_runs[n_runs != n_runs_expected]}")
+    return ratings
+
+
+def gpt_average_zscores(ratings=None):
+    """z-score every rating run over objects and average the runs of each label.
+
+    Returns a DataFrame with one row per word (sorted alphabetically) and one column per label,
+    with columns as a MultiIndex (label_set, dimension, label).
+    """
+    if ratings is None:
+        ratings = load_gpt_ratings()
+    keys = ["label_set", "dimension", "label"]
+    by_run = ratings.groupby(keys + ["run"])["rating"]
+    z = (ratings["rating"] - by_run.transform("mean")) / by_run.transform(lambda x: x.std(ddof=0))
+    return ratings.assign(z=z).groupby(keys + ["word"])["z"].mean().unstack(keys).sort_index()
+
+
+def gpt_original_label_scores():
+    """Averaged z-scored GPT-5 ratings of the original label of each dimension.
+
+    Returns a DataFrame with a "concept" column followed by one column per original label, ordered d1-d50.
+    """
+    scores = gpt_average_zscores()["original"]
+    columns = sorted(scores.columns, key=lambda column: int(column[0][1:]))  # (dimension, label)
+    if [dimension for dimension, label in columns] != [f"d{i}" for i in range(1, 51)]:
+        raise ValueError("Expected exactly one original label for each of d1-d50")
+    table = scores[columns]
+    table.columns = [label for dimension, label in columns]
+    return table.rename_axis("concept").reset_index()
+
+
 # PREPROCESSING -----------------------------------------------------------
 def extract_data(df, column_name='Submitted Data'):
     import json
@@ -269,7 +316,11 @@ def plot_similarity(rdm, unique_words, outpath=None, cm='viridis', mask=False, l
 
 
 
-def compare_true_predicted_rdm(embedding_filepath, words_filepath, true_rdm_filepath, words60_filepath, no_txt=False):
+def compare_true_predicted_rdm(embedding_filepath, words_filepath, true_RDM60, words60, no_txt=False):
+    """Predict the 60x60 RSM from the embedding and correlate it with the measured RSM.
+
+    true_RDM60: measured 60x60 similarity matrix (np.ndarray); words60: its words, in the same order.
+    """
     import numpy as np
     import pandas as pd
     import pickle
@@ -313,11 +364,6 @@ def compare_true_predicted_rdm(embedding_filepath, words_filepath, true_rdm_file
 
     dot_product50 = spose_embedding50 @ spose_embedding50.T
     words_data = pd.read_csv(words_filepath)
-
-    with open(true_rdm_filepath, 'rb') as file:
-        true_RDM60 = pickle.load(file)
-    with open(words60_filepath, 'rb') as file:
-        words60 = pickle.load(file)
 
     words = words_data['word'].tolist()
     n_words = len(words)
@@ -391,42 +437,6 @@ def reorder_and_subsample_rdm(rsm1, labels1, rsm2, labels2):
     reordered_rsm1 = rsm1[np.ix_(indices1, indices1)]
     reordered_rsm2 = rsm2[np.ix_(indices2, indices2)]
     return reordered_rsm1, reordered_rsm2, common_labels
-
-
-def get_spose_rsm():
-    import sys
-    import numpy as np
-    import pandas as pd
-    from os.path import join as pjoin
-    import scipy.cluster.hierarchy as sch
-    from rsa import rsm_pred_torch
-
-    rootdir = str(ROOT)
-    sys.path.append(str(ROOT / "SPoSE"))
-    labels = pd.read_csv(pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv"))
-    words = labels['word'].tolist()
-
-    w21 = np.load(pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy"))
-    w21_rsa = rsm_pred_torch(w21)
-    linkage = sch.linkage(w21_rsa, method='average')
-    dendro = sch.dendrogram(linkage, no_plot=True)
-    ordered_indices = dendro['leaves'][::-1]
-    objects = [words[i] for i in ordered_indices]
-    w21_rsa = w21_rsa[np.ix_(ordered_indices, ordered_indices)]
-
-    i46 = np.load(pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy"))
-    i46_rsa = rsm_pred_torch(i46)
-    i46_rsa = i46_rsa[np.ix_(ordered_indices, ordered_indices)]
-
-    uniw = np.load(pjoin(rootdir, "results/unified_model72/unified_model_mean_embeddings_pruned.npy"))
-    uniw_rsa = rsm_pred_torch(uniw)
-    uniw_rsa = uniw_rsa[np.ix_(ordered_indices, ordered_indices)]
-
-    unii = np.load(pjoin(rootdir, "results/unified_model72_img/unified_model_mean_embeddings_pruned.npy"))
-    unii_rsa = rsm_pred_torch(unii)
-    unii_rsa = unii_rsa[np.ix_(ordered_indices, ordered_indices)]
-
-    return objects, w21_rsa, i46_rsa, uniw_rsa, unii_rsa
 
 
 def get_dnn_feat_mat(words, dnn_feat):

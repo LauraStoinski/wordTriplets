@@ -37,7 +37,7 @@ from utils_connect import (
 # --------------------------------------------------------------------------- #
 # Paths and parameters
 # --------------------------------------------------------------------------- #
-RESULTS_DIR = (ROOT / "dim_label_validation/results")
+RESULTS_DIR = (ROOT / "experiments/dim_label_validation/results")
 RAW_DIR = RESULTS_DIR / "raw" / "unanalized"
 PRE_DIR = RESULTS_DIR / "pre_exclusion"
 POST_DIR = RESULTS_DIR / "post_exclusion"

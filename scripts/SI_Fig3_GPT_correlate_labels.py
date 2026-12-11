@@ -1,188 +1,68 @@
-"""Correlate GPT feature ratings with SPoSE dimension loadings, label by label.
+"""Correlate GPT-5 ratings of every tested dimension label with the SPoSE dimension loadings (Supplementary Fig. 3).
 
-MODE = "explore":
-    Reads a mapping CSV with one row per tested label: the tested (GPT-rated) label is in
-    NEW_LABEL_COL, the latent dimension it was tested for (e.g. "d1", "d33") is in DIM_COL.
-    The dimension's current label is looked up in results/dim_labels_w21_edit.csv
-    ("spose50" -> "dim_label") for reporting only.
-
-MODE = "final":
-    The GPT-rated labels are the "dim_label" entries of results/dim_labels_w21_edit.csv
-    themselves, so the dimension number is read from "spose50" in the same row.
-
-In both modes, every rating run of a label is z-scored over objects, the selected runs are averaged, and the
-average is correlated (Pearson) with the loadings column of that dimension in
-results/labels_weights_w21.csv (see utils.labelled_weights_w21_path). Results are written to a CSV and printed.
-Run selection:
-    - explore: always averages all runs.
-    - final:   set by RUN_SELECTION. "all" (default) averages all runs; "first" uses only the
-               first (lowest-index valid) run per label.
-    Whenever all runs are averaged, exactly n_runs_expected (3) valid runs per label are required.
-
-Each label is correlated over all objects (n = 1388); the result is written to output_path.
+Reads results/GPT5_w21_explore/GPT5_ratings.csv (created by SI_Fig3_GPT_merge_runs.py), which holds three
+rating runs for each tested label: the original label of each of the 50 word-derived dimensions and the
+revised candidate labels. Every run is z-scored over objects, the runs of a label are averaged, and the
+average is correlated (Pearson) with the loadings of the dimension the label was tested for
+(results/labels_weights_w21.csv, see utils.labelled_weights_w21_path).
+Each label is correlated over all objects (n = 1388); the result is written to output_path and printed.
 """
 
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]  # wordTriplets repo root
-import csv
-import pickle
-from collections import defaultdict
-from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
-from utils import labelled_weights_w21_path
+from utils import GPT_DIR, gpt_average_zscores, labelled_weights_w21_path
 
-MODE = "final"  # "explore" or "final"
-RUN_SELECTION = "all"  # final mode only: "all" (average all runs, default) or "first" (lowest run index per label)
-n_runs_expected = 3  # number of runs required per label whenever all runs are averaged
-
-rootdir = ROOT
-results_dir = rootdir / "results"
-dim_labels_path = results_dir / "dim_labels_w21_edit.csv"
-weights_path = labelled_weights_w21_path()  # word, order, d1-d50
-
-if MODE == "explore":
-    run_selection = "all"
-    mapping_path = results_dir / "GPT5_w21_explore" / "GPT_w21_ratings_mapping.csv" # manually create a csv holding the tested dimensions and the latent dimensions name (e.g. d1 or d33)
-    runs_dir = results_dir / "GPT5_w21_explore" / "runs_newdims_v3"
-    output_path = results_dir / "GPT5_w21_explore" / "GPT5_w21_label_correlations_explore.csv"
-elif MODE == "final":
-    run_selection = RUN_SELECTION
-    mapping_path = None
-    runs_dir = results_dir / "GPT5_w21_final" / "runs"
-    output_path = results_dir / "GPT5_w21_final" / "GPT5_w21_label_correlations_final.csv"
-else:
-    raise ValueError(f"unknown MODE: {MODE}")
-
-# Explore mapping columns
-NEW_LABEL_COL = "new_dim"  # tested (GPT-rated) label
-DIM_COL = "dim_idx"  # latent dimension number, e.g. d1, d33
+output_path = GPT_DIR / "GPT5_w21_label_correlations.csv"
 
 
-def read_csv(path):
-    with Path(path).open(encoding="utf-8-sig", newline="") as handle:
-        return list(csv.DictReader(handle))
+def label_correlations():
+    """Return one row per tested label (dimension, label_set, label, pearson_r, n_objects).
 
+    Rows are sorted by dimension, with the original label first, followed by the revised labels.
+    """
+    scores = gpt_average_zscores()
+    weights = pd.read_csv(labelled_weights_w21_path()).set_index("word")
+    if set(scores.index) != set(weights.index):
+        raise ValueError("Words of the GPT ratings and of the embedding do not match")
+    weights = weights.loc[scores.index]
 
-def clean_label(label):
-    # Mapping files can carry stray whitespace or a trailing quote.
-    return str(label).strip().rstrip('"').strip()
+    rows = []
+    for (label_set, dimension, label), values in scores.items():
+        values = values.to_numpy(dtype=float)
+        loadings = weights[dimension].to_numpy(dtype=float)
+        valid = np.isfinite(values) & np.isfinite(loadings)
+        if valid.sum() != len(values):
+            print(f"[WARN] {dimension} '{label}': {len(values) - valid.sum()} objects without ratings excluded")
+        rows.append({
+            "dimension": dimension,
+            "label_set": label_set,
+            "label": label,
+            "pearson_r": float(np.corrcoef(values[valid], loadings[valid])[0, 1]),
+            "n_objects": int(valid.sum()),
+        })
 
-
-def load_run_vectors(words):
-    """Return {feature_label: {run_index: z-scored rating vector aligned to words}}."""
-    run_vectors = defaultdict(dict)
-    paths = sorted(runs_dir.glob("*.pkl"))
-    if not paths:
-        raise FileNotFoundError(f"no run files found in {runs_dir}")
-    for path in paths:
-        with path.open("rb") as handle:
-            payload = pickle.load(handle)
-        label = clean_label(payload["feature"])
-        run_index = payload["runIndex"]
-        if run_index in run_vectors[label]:
-            raise ValueError(f"Duplicate run {run_index} for {label}")
-        ratings = payload.get("ratingsMap")
-        if ratings is None:
-            ratings = {row["concept"]: row["rating"] for row in payload["ratingsList"]}
-        values = np.array([ratings.get(word) for word in words], dtype=float)
-        if not np.isfinite(values).any():
-            print(f"[WARN] {path.name}: all ratings missing (anchorError/runError?); run skipped")
-            continue
-        run_vectors[label][run_index] = (values - np.nanmean(values)) / np.nanstd(values)
-    return run_vectors
-
-
-def correlate(average, loadings, mask, dimension, gpt_label, subset_name):
-    valid = mask & np.isfinite(average) & np.isfinite(loadings)
-    if valid.sum() != mask.sum():
-        print(f"[WARN] {dimension} '{gpt_label}' ({subset_name}): {mask.sum() - valid.sum()} objects without ratings excluded")
-    return float(np.corrcoef(average[valid], loadings[valid])[0, 1]), int(valid.sum())
-
-
-def save_and_print(results, path, title):
-    results.sort(key=lambda row: (int(row["dimension"][1:]), row["gpt_label"]))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(results[0]))
-        writer.writeheader()
-        writer.writerows(results)
-
-    print(f"\n=== MODE: {MODE} | runs: {run_selection} | {title} ===")
-    print("dimension\tgpt_label\tpearson_r")
-    for row in results:
-        print(f"{row['dimension']}\t{row['gpt_label']}\t{row['pearson_r']:.6f}")
-    print(f"Labels correlated: {len(results)} across {len({row['dimension'] for row in results})} dimensions")
-    print(f"Saved {path}")
-
-
-def build_pairs(dim_rows):
-    """Return a list of (dimension, dimension_label, gpt_label) to correlate."""
-    labels_by_dim = {row["spose50"].strip(): clean_label(row["dim_label"]) for row in dim_rows}
-    pairs = []
-
-    if MODE == "final":
-        for row in dim_rows:
-            pairs.append((row["spose50"].strip(), clean_label(row["dim_label"]), clean_label(row["dim_label"])))
-        return pairs
-
-    mapping = read_csv(mapping_path)
-    missing_cols = [c for c in (NEW_LABEL_COL, DIM_COL) if c not in mapping[0]]
-    if missing_cols:
-        raise KeyError(f"mapping {mapping_path.name} lacks columns {missing_cols}; found {list(mapping[0])}")
-
-    errors = []
-    for row in mapping:
-        gpt_label = clean_label(row[NEW_LABEL_COL])
-        dimension = row[DIM_COL].strip()
-        if dimension not in labels_by_dim:
-            errors.append(f"'{gpt_label}': unknown dimension '{dimension}' (expected d1-d50)")
-            continue
-        pairs.append((dimension, labels_by_dim[dimension], gpt_label))
-
-    if errors:
-        raise ValueError("Could not match mapping rows:\n  " + "\n  ".join(errors))
-    return pairs
+    results = pd.DataFrame(rows)
+    sort_keys = pd.DataFrame({"dim": results["dimension"].str[1:].astype(int),
+                              "set": (results["label_set"] != "original").astype(int),
+                              "label": results["label"]})
+    order = sort_keys.sort_values(["dim", "set", "label"]).index
+    return results.loc[order].reset_index(drop=True)
 
 
 def main():
-    dim_rows = read_csv(dim_labels_path)
-    if len(dim_rows) != 50:
-        raise ValueError(f"Expected 50 dimensions in {dim_labels_path.name}, found {len(dim_rows)}")
+    results = label_correlations()
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    results.to_csv(output_path, index=False)
 
-    weights = sorted(read_csv(weights_path), key=lambda row: row["word"])
-    words = [row["word"] for row in weights]
-    run_vectors = load_run_vectors(words)
-    all_mask = np.ones(len(words), dtype=bool)
-
-    results_all = []
-    for dimension, dimension_label, gpt_label in build_pairs(dim_rows):
-        runs = run_vectors.get(gpt_label, {})
-        if not runs:
-            raise ValueError(f"No valid runs for '{gpt_label}' ({dimension})")
-        if run_selection == "all" and len(runs) != n_runs_expected:
-            raise ValueError(f"Expected {n_runs_expected} valid runs for '{gpt_label}' ({dimension}), found {len(runs)}")
-        if run_selection == "first":
-            run_indices = [min(runs)]
-        elif run_selection == "all":
-            run_indices = sorted(runs)
-        else:
-            raise ValueError(f"unknown RUN_SELECTION: {run_selection}")
-        average = np.nanmean([runs[index] for index in run_indices], axis=0)
-        loadings = np.array([row[dimension] for row in weights], dtype=float)
-
-        r, n_objects = correlate(average, loadings, all_mask, dimension, gpt_label, "all")
-        results_all.append({
-            "dimension": dimension,
-            "dimension_label": dimension_label,
-            "gpt_label": gpt_label,
-            "pearson_r": r,
-            "n_runs": len(run_indices),
-            "n_objects": n_objects,
-        })
-
-    save_and_print(results_all, output_path, f"all objects (n = {len(words)})")
+    print("dimension\tlabel_set\tlabel\tpearson_r")
+    for row in results.itertuples():
+        print(f"{row.dimension}\t{row.label_set}\t{row.label}\t{row.pearson_r:.6f}")
+    print(f"Labels correlated: {len(results)} across {results['dimension'].nunique()} dimensions")
+    print(f"Saved {output_path}")
 
 
 if __name__ == "__main__":

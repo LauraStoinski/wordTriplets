@@ -31,6 +31,9 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 from scipy.special import gammaln
+import torch
+
+from utils import validate_model
 
 # ----------------------------------------------------------------------------
 # Parameters
@@ -45,16 +48,30 @@ if TRIPLET_TYPE == "word_triplets":
     # Raw word-triplet data; noise-ceiling trials have condition == 1
     in_file = pjoin(rootdir, "experiments/triplet_collection/2_wordTriplets_main_clean.csv")
     out_prefix = "3_wordTriplets"
-    MODEL_ACCURACY = 0.66    # word-derived model accuracy, used for % explainable variance
+    # word-derived model and its held-out test triplets, used for % explainable variance
+    model_file = pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy")
+    test_file = pjoin(rootdir, "data/triplets/train90/test_10.txt")
 elif TRIPLET_TYPE == "image_triplets":
     # Repeated image triplets (testset3), filtered to the 1388 word-triplet concepts by
-    # Fig1C_prepro_image_triplets.py. Rows are 1388-indices, odd one out in the last column.
+    # Fig1_prepro_triplets.py. Rows are 1388-indices, odd one out in the last column.
     in_file = pjoin(rootdir, "data/triplets_img/noise_ceiling_1388/testset3.txt")
     labels_file = pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv")
     out_prefix = "3_imageTriplets_testset3"
-    MODEL_ACCURACY = 0.6413  # image-derived model accuracy on image_test
+    # image-derived model and its held-out test triplets, used for % explainable variance
+    model_file = pjoin(rootdir, "results/model_0.006_img/46/weights_sorted.npy")
+    test_file = pjoin(rootdir, "data/triplets_img/train90/test_10.txt")
 else:
     raise ValueError(f"TRIPLET_TYPE must be 'word_triplets' or 'image_triplets', got {TRIPLET_TYPE!r}")
+
+# Held-out single-trial accuracy of the SPoSE model, computed with the dot product as during
+# SPoSE training (word-derived: 66.0%, image-derived: 64.5%). Note that Fig4B uses cosine
+# similarity instead, which gives slightly different accuracies.
+MODEL_ACCURACY = validate_model(
+    torch.tensor(np.load(model_file)),
+    np.loadtxt(test_file, dtype=int),
+    task="odd_one_out",
+    distance_metric="dot",
+)
 
 EPSILON = 0.5          # additive smoothing for the bias model (0 = none)
 N_BOOT = 1000          # parametric bootstrap replicates (0 = skip)

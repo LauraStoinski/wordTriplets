@@ -611,41 +611,31 @@ if __name__ == "__main__":
     labelsAll = pd.read_csv(pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv"))
     concepts = labelsAll["word"].astype(str).tolist()
 
-    MODE = "final"  # "explore" or "final"
+    # Revised candidate labels tested with GPT-5 (Supplementary Figure 3)
+    #mapping = pd.read_csv(str(ROOT / "results/GPT5_w21_explore/GPT_w21_ratings_mapping_newdims_v4.csv"))
+    #features_new = mapping["new_label"].tolist()
 
-    if MODE == "explore":
-        #mapping = pd.read_csv(str(ROOT / "results/GPT5_w21_explore/GPT_w21_ratings_mapping_newdims_v4.csv"))
-        #features_new = mapping["new_label"].tolist()
-
-        features_new = [
-           "mechanical artifacts / tool-related", "mechanical artifacts / tool-related / made of metal",
-           "lighting-related / upright / vertical columnar", "upright / vertical columnar",
-           "city-related / urban fixtures related", "public-space related / urban fixtures related",
-           "household utilities / maintenance-related",
-           "boxy / voluminous",
-           "medicine-related / clinical-care related",
-           "string-related / fastening-related",
-           "valuable / luxury-related",
-           "body-related / person-related"
-        ]
-        featureNames = features_new
-        anchorsPath = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors_newdims_v4.pkl")
-        outputDir = pjoin(rootdir, "results/GPT5_w21_explore/runs_newdims_v3")
-    elif MODE == "final":
-        # Final dimension labels (same source as SI_Fig3_generate_anchors.py final mode)
-        dimLabels = pd.read_csv(pjoin(rootdir, "results/dim_labels_w21_edit.csv"))
-        featureNames = dimLabels["dim_label"].astype(str).tolist()
-        anchorsPath = pjoin(rootdir, "results/GPT5_w21_final/GPT5_semantic_feature_anchors.pkl")
-        outputDir = pjoin(rootdir, "results/GPT5_w21_final/runs")
-    else:
-        raise ValueError(f"unknown MODE: {MODE}")
+    features_new = [
+       "mechanical artifacts / tool-related", "mechanical artifacts / tool-related / made of metal",
+       "lighting-related / upright / vertical columnar", "upright / vertical columnar",
+       "city-related / urban fixtures related", "public-space related / urban fixtures related",
+       "household utilities / maintenance-related",
+       "boxy / voluminous",
+       "medicine-related / clinical-care related",
+       "string-related / fastening-related",
+       "valuable / luxury-related",
+       "body-related / person-related"
+    ]
+    featureNames = features_new
+    anchorsPath = pjoin(rootdir, "results/GPT5_w21_explore/GPT5_semantic_feature_anchors_newdims_v4.pkl")
+    outputDir = pjoin(rootdir, "results/GPT5_w21_explore/runs_newdims_v3")
 
     rateConceptsOnFeaturesUsingAnchors_runwise_only(
         concepts=concepts,
         featureNames=featureNames,
         anchorsPath=anchorsPath,
         outputDir=outputDir,
-        nRunsPerFeature=1,
+        nRunsPerFeature=3,  # three runs per label, object order shuffled in each run
         modelName="gpt-5",
         ratingReasoningEffort="low",
         maxConceptsPerCall=250,

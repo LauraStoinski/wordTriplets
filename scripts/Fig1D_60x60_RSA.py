@@ -13,7 +13,6 @@ by the word-derived embedding.
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]  # wordTriplets repo root
 import os
-import pickle
 from os.path import join as pjoin
 
 import matplotlib.pyplot as plt
@@ -29,9 +28,6 @@ from utils import compare_true_predicted_rdm, plot_similarity
 # =============================================================================
 rootdir = str(ROOT)
 triplet_file = pjoin(rootdir, "experiments/triplet_collection/2_wordTriplets_60x60_clean.csv")
-labels_int_file = pjoin(rootdir, "experiments/2_wordTriplets_60x60_labels_integers.csv")
-true_rdm60_file = pjoin(rootdir, "results/triplets_60x60_rsm_measured_martin_code.pkl")
-words60_file = pjoin(rootdir, "results/triplets_60x60_rsm_measured_labels.pkl")
 embedding_file = pjoin(rootdir, "results/model_0.007/21/weights_sorted.npy")
 words_file = pjoin(rootdir, "data/triplets/triplet_labels_str2int.csv")
 plot_dir = pjoin(rootdir, "results/rsm_plots")
@@ -48,15 +44,14 @@ os.makedirs(plot_dir, exist_ok=True)
 RDM60_triplet = pd.read_csv(triplet_file)
 RDM60_triplet["choice"] = RDM60_triplet["choice"].str.replace("link", "").astype(int)
 
-# Get the 60 unique words and assign integers 1-60.
-# NOTE: these differ from the integers used for all 1388 words.
+# Get the 60 unique words (in order of first occurrence) and assign integers 0-59.
+# NOTE: these differ from the integers used for all 1388 words. The same word order (1-based)
+# is listed in experiments/2_wordTriplets_60x60_labels_integers.csv.
 unique_strings = pd.unique(RDM60_triplet[["word1", "word2", "word3"]].values.ravel()).tolist()
 assert len(unique_strings) == N_WORDS
-words_data = pd.DataFrame({"word": unique_strings, "integer": np.arange(1, N_WORDS + 1)})
-words_data.to_csv(labels_int_file, index=False)
 
-word_to_int = dict(zip(words_data["word"], words_data["integer"]))
-triplets = RDM60_triplet[["word1", "word2", "word3"]].replace(word_to_int).to_numpy(dtype=int) - 1  # 0-based
+word_to_int = {word: i for i, word in enumerate(unique_strings)}
+triplets = RDM60_triplet[["word1", "word2", "word3"]].apply(lambda col: col.map(word_to_int)).to_numpy(dtype=int)
 choices = RDM60_triplet["choice"].to_numpy() - 1                                                  # 0-based
 
 mat = np.zeros((N_WORDS, N_WORDS))  # how often a pair was kept together (not chosen as odd-one-out)
@@ -79,23 +74,18 @@ if np.isnan(final_mat).any():
 if not np.allclose(final_mat, final_mat.T):
     print("Warning: matrix not symmetrical, check!")
 
-# Sort the RSM by hierarchical clustering and save
+# Sort the RSM by hierarchical clustering
 linkage = sch.linkage(final_mat, method="average")
 ordered_indices = sch.dendrogram(linkage, no_plot=True)["leaves"][::-1]
 
 true_rdm60 = final_mat[np.ix_(ordered_indices, ordered_indices)]
 words60 = [unique_strings[i] for i in ordered_indices]
 
-with open(true_rdm60_file, "wb") as f:
-    pickle.dump(true_rdm60, f)
-with open(words60_file, "wb") as f:
-    pickle.dump(words60, f)
-
 # =============================================================================
 # 2. Compute the predicted RSM (same word order as the measured RSM)
 # =============================================================================
 spose_sim60, r60, r60_ci95_lower, r60_ci95_upper, p_perm = compare_true_predicted_rdm(
-    embedding_file, words_file, true_rdm60_file, words60_file, no_txt=NO_TXT)
+    embedding_file, words_file, true_rdm60, words60, no_txt=NO_TXT)
 
 plot_similarity(true_rdm60, words60, pjoin(plot_dir, "triplets_60x60_measured_martin_code.png"))
 plot_similarity(spose_sim60, words60, pjoin(plot_dir, "triplets_60x60_predicted_martin_code.png"))

@@ -27,11 +27,11 @@ Usage
 -----
     export OPENAI_API_KEY="sk-..."
     # default: caption all images in data/things/behav1854 (searched recursively)
-    python scripts/Fig1D_generate_gpt4o_captions.py
+    python scripts/Fig1E_generate_gpt4o_captions.py
     # or give a directory / a text file with one image path per line
     # (relative paths are resolved against the repo root)
-    python scripts/Fig1D_generate_gpt4o_captions.py --images data/things/behav1854 \
-        --out results/gpt4o_captions/image_descriptions.csv
+    python scripts/Fig1E_generate_gpt4o_captions.py --images data/things/behav1854 \
+        --out results/gpt4o_captions/gpt_generated_image_captions.csv
 
 Output
 ------
@@ -77,7 +77,7 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 # Paths
 # ---------------------------------------------------------------------------
 IMAGE_DIR = ROOT / "data/things/behav1854"  # images of the image-triplet study (Hebart et al., 2020)
-OUT_CSV = ROOT / "results/gpt4o_captions/image_descriptions.csv"
+OUT_CSV = ROOT / "results/gpt_generated_image_captions.csv"
 
 
 # ---------------------------------------------------------------------------
@@ -152,7 +152,7 @@ def main():
                         help="Text file with one image path per line, or a directory of images "
                              "(default: data/things/behav1854).")
     parser.add_argument("--out", default=str(OUT_CSV),
-                        help="Output CSV path (default: results/gpt4o_captions/image_descriptions.csv).")
+                        help="Output CSV path (default: results/gpt_generated_image_captions.csv).")
     parser.add_argument("--max-generations", type=int, default=MAX_GENERATIONS)
     args = parser.parse_args()
 
